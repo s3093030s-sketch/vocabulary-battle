@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10152b">
+  <title>Vocabulary Battle</title>
+  <style>
+    :root {
+      --bg: #0d1224;
+      --panel: #171f38;
+      --panel-2: #202b49;
+      --text: #f5f7ff;
+      --muted: #aab4cf;
+      --blue: #4d8dff;
+      --pink: #ed659c;
+      --green: #42d6a0;
+      --red: #ff7185;
+      --gold: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px 16px 40px;
+      color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+      background:
+        radial-gradient(circle at 12% 5%, rgba(77,141,255,.18), transparent 28rem),
+        radial-gradient(circle at 90% 12%, rgba(237,101,156,.14), transparent 25rem), var(--bg);
+    }
+    .app { width: min(850px, 100%); margin: 0 auto; }
+    header { text-align: center; margin: 8px 0 26px; }
+    .eyebrow { color: var(--green); font-weight: 800; letter-spacing: .18em; font-size: .72rem; }
+    h1 { margin: 8px 0 6px; font-size: clamp(2rem, 7vw, 3.6rem); line-height: 1; letter-spacing: -.05em; }
+    header p { color: var(--muted); margin: 10px 0 0; }
+    .scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+    .team {
+      border: 2px solid transparent; border-radius: 18px; padding: 16px;
+      background: var(--panel); transition: .2s ease;
+    }
+    .team.active.blue { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(77,141,255,.12); }
+    .team.active.pink { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(237,101,156,.12); }
+    .team-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .team-name { font-weight: 800; }
+    .team-tag { font-size: .68rem; color: var(--muted); border: 1px solid #3a4665; padding: 4px 8px; border-radius: 99px; }
+    .score { font-size: 2.5rem; line-height: 1.1; font-weight: 850; margin-top: 10px; font-variant-numeric: tabular-nums; }
+    .team.blue .score { color: #82b0ff; }
+    .team.pink .score { color: #ff91b8; }
+    .progress-wrap { background: #252f4b; height: 7px; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+    .progress { height: 100%; width: 0; transition: width .25s; border-radius: 99px; }
+    .blue .progress { background: var(--blue); }
+    .pink .progress { background: var(--pink); }
+    .game-card {
+      background: rgba(23,31,56,.94); border: 1px solid #2a3656; border-radius: 24px;
+      padding: clamp(18px, 4vw, 30px); box-shadow: 0 18px 60px rgba(0,0,0,.22);
+    }
+    .meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: .84rem; }
+    .turn-pill { color: var(--text); background: #293654; padding: 7px 11px; border-radius: 99px; font-weight: 750; }
+    .turn-pill.blue { background: rgba(77,141,255,.18); color: #a8c9ff; }
+    .turn-pill.pink { background: rgba(237,101,156,.18); color: #ffb0cc; }
+    .word-label { margin: 28px 0 8px; text-align: center; color: var(--muted); font-size: .75rem; font-weight: 800; letter-spacing: .16em; }
+    .word { text-align: center; font-size: clamp(1.8rem, 7vw, 3rem); font-weight: 850; letter-spacing: -.035em; overflow-wrap: anywhere; margin: 0 0 8px; }
+    .instruction { text-align: center; color: var(--muted); margin: 0 0 24px; }
+    .options { display: grid; gap: 10px; }
+    .option {
+      width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+      border: 1px solid #34415f; background: #202b49; color: var(--text);
+      border-radius: 14px; padding: 14px; font-size: .96rem; line-height: 1.4; cursor: pointer;
+      transition: transform .12s, border-color .12s, background .12s;
+    }
+    .option:hover:not(:disabled) { transform: translateY(-1px); border-color: #8294bd; background: #263453; }
+    .option:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .letter { flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: #33415f; color: #dce5ff; font-weight: 800; }
+    .option.correct { border-color: var(--green); background: rgba(66,214,160,.12); }
+    .option.correct .letter { background: var(--green); color: #09261c; }
+    .option.wrong { border-color: var(--red); background: rgba(255,113,133,.12); }
+    .option.wrong .letter { background: var(--red); color: #321018; }
+    .option:disabled { cursor: default; opacity: .9; }
+    .feedback { display: none; margin-top: 16px; padding: 14px 16px; border-radius: 13px; line-height: 1.45; }
+    .feedback.show { display: block; }
+    .feedback.good { background: rgba(66,214,160,.12); color: #a5f2d5; border: 1px solid rgba(66,214,160,.35); }
+    .feedback.bad { background: rgba(255,113,133,.1); color: #ffb1bd; border: 1px solid rgba(255,113,133,.3); }
+    .actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 20px; flex-wrap: wrap; }
+    button.primary, button.secondary {
+      border: 0; border-radius: 12px; padding: 13px 18px; font-weight: 800; font-size: .94rem; cursor: pointer;
+    }
+    button.primary { background: linear-gradient(110deg, #4d8dff, #8b72ff); color: white; flex: 1; min-width: 160px; }
+    button.primary:disabled { opacity: .4; cursor: not-allowed; }
+    button.secondary { background: #2a3656; color: #e1e8ff; }
+    .rules { color: var(--muted); text-align: center; font-size: .82rem; line-height: 1.5; margin: 18px 8px 0; }
+    .end { text-align: center; padding: 18px 0 4px; }
+    .end h2 { font-size: 2rem; margin: 8px 0; }
+    .end p { color: var(--muted); }
+    .hidden { display: none !important; }
+    footer { color: #7582a2; text-align: center; font-size: .75rem; margin-top: 20px; }
+    @media (max-width: 480px) {
+      body { padding: 18px 12px 30px; }
+      .team { padding: 13px; }
+      .score { font-size: 2.1rem; }
+      .option { padding: 12px; font-size: .9rem; }
+      .meta { align-items: flex-start; flex-direction: column; }
+      .actions { flex-direction: column; }
+      button.primary, button.secondary { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="eyebrow">ENGLISH VOCABULARY GAME</div>
+      <h1>Vocabulary <span style="color:#82b0ff">Battle</span></h1>
+      <p>Ikki jamoa. 20 ta so'z. Bitta g'olib!</p>
+    </header>
+
+    <section class="scoreboard" aria-label="Jamoalar hisobi">
+      <div class="team blue active" id="team1Card">
+        <div class="team-top"><span class="team-name">🔵 TEAM 1</span><span class="team-tag" id="team1Tag">NAVBAT</span></div>
+        <div class="score" id="score1">0</div>
+        <div class="team-tag">BALL</div>
+        <div class="progress-wrap"><div class="progress" id="progress1"></div></div>
+      </div>
+      <div class="team pink" id="team2Card">
+        <div class="team-top"><span class="team-name">🩷 TEAM 2</span><span class="team-tag" id="team2Tag">KUTMOQDA</span></div>
+        <div class="score" id="score2">0</div>
+        <div class="team-tag">BALL</div>
+        <div class="progress-wrap"><div class="progress" id="progress2"></div></div>
+      </div>
+    </section>
+
+    <section class="game-card" id="gameCard">
+      <div class="meta">
+        <span id="roundText">1 / 20-SAVOL</span>
+        <span class="turn-pill blue" id="turnPill">🔵 TEAM 1 NAVBATI</span>
+      </div>
+      <div class="word-label">BU SO'ZNING TA'RIFINI TOPING</div>
+      <h2 class="word" id="word">SHORTLISTED</h2>
+      <p class="instruction">To'g'ri definitionni tanlang:</p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      <div class="actions">
+        <button class="secondary" id="restartBtn" type="button">↻ Qaytadan boshlash</button>
+        <button class="primary" id="nextBtn" type="button" disabled>Keyingi savol →</button>
+      </div>
+    </section>
+
+    <section class="game-card end hidden" id="endCard">
+      <div class="eyebrow">GAME COMPLETED</div>
+      <h2 id="winnerTitle">G'olib aniqlanmoqda!</h2>
+      <p id="finalScores"></p>
+      <button class="primary" id="playAgainBtn" type="button">Yana o'ynash ↻</button>
+    </section>
+
+    <p class="rules">Qoidalar: Jamoalar navbat bilan javob beradi. Har bir to'g'ri javob — 1 ball. Noto'g'ri javob uchun ball berilmaydi.</p>
+    <footer>Vocabulary Battle · GitHub Pages uchun tayyor</footer>
+  </main>
+
+  <script>
+    const vocabulary = [
+      { word: "Recruiting", definition: "Hiring (new staff)", wrong: ["Training current employees", "Leaving a company", "Checking someone's work"] },
+      { word: "Criteria", definition: "Requirements you use to make a decision", wrong: ["A group of interviewers", "A period of paid holiday", "A new employee"] },
+      { word: "Shortlisted", definition: "Selected from a larger group", wrong: ["Recently hired by a company", "Responsible for a team", "Given extra training"] },
+      { word: "Trial run", definition: "A practice of something new", wrong: ["A final interview", "A paid day off", "A formal job offer"] },
+      { word: "Boost", definition: "Improve or increase", wrong: ["Reduce or remove", "Explain in detail", "Choose from a group"] },
+      { word: "Panel", definition: "A group of people", wrong: ["A single supervisor", "A company department", "A training course"] },
+      { word: "Line manager", definition: "The person who is directly responsible for your work", wrong: ["A person applying for a job", "Someone who trains new recruits", "The head of the whole company"] },
+      { word: "Body language", definition: "Physical movements which show how you are feeling", wrong: ["The words used in a meeting", "A list of job requirements", "A company's reporting system"] },
+      { word: "Talk through", definition: "Tell about in more detail", wrong: ["Reject an application", "Start a new job", "Take time off work"] },
+      { word: "Trainee", definition: "A person who is learning a new job", wrong: ["A person who interviews candidates", "An experienced manager", "A person leaving a company"] },
+      { word: "Professional development", definition: "Training given to employees to improve their knowledge or skills", wrong: ["A company's hiring process", "A list of employee holidays", "A meeting with a line manager"] },
+      { word: "In-house", definition: "Within the company", wrong: ["Outside the workplace", "Before joining the company", "After leaving a job"] },
+      { word: "New recruits", definition: "People who have just joined the company", wrong: ["People who are applying for jobs", "Employees who are retiring", "People who supervise others"] },
+      { word: "Supervisor", definition: "The person who checks your work", wrong: ["A person learning a new job", "A group of interviewers", "Someone who has just been hired"] },
+      { word: "Take on", definition: "Start to have", wrong: ["Stop doing something", "Explain something clearly", "Choose the best candidate"] },
+      { word: "Fill the post", definition: "Find someone to do the job", wrong: ["Give someone a holiday", "Train an existing employee", "Advertise a company product"] },
+      { word: "Notice period", definition: "Time you need to work after officially telling the company you are leaving", wrong: ["The time before a job interview", "A period of professional training", "The length of a trial run"] },
+      { word: "An ideal fit for", definition: "Very suitable for", wrong: ["Responsible for", "Interested in leaving", "Selected at random"] },
+      { word: "Outlining", definition: "Giving an overview of", wrong: ["Explaining every tiny detail", "Rejecting an idea", "Increasing a salary"] },
+      { word: "Paid leave", definition: "Time off you are paid for, such as holiday or parental leave", wrong: ["Extra hours at work", "A period of unpaid training", "The time before starting a new job"] },
+      { word: "Reporting structure", definition: "Company structure and who you report to", wrong: ["A list of job interview questions", "A schedule of paid leave", "A plan for recruiting new staff"] }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    let questions = [];
+    let index = 0;
+    let scores = [0, 0];
+    let answered = false;
+    let currentTeam = 0;
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame() {
+      questions = shuffle(vocabulary);
+      index = 0;
+      scores = [0, 0];
+      currentTeam = 0;
+      $("gameCard").classList.remove("hidden");
+      $("endCard").classList.add("hidden");
+      updateScores();
+      renderQuestion();
+    }
+
+    function updateScores() {
+      $("score1").textContent = scores[0];
+      $("score2").textContent = scores[1];
+      $("progress1").style.width = (scores[0] / questions.length * 100) + "%";
+      $("progress2").style.width = (scores[1] / questions.length * 100) + "%";
+      $("team1Card").classList.toggle("active", currentTeam === 0 && index < questions.length);
+      $("team2Card").classList.toggle("active", currentTeam === 1 && index < questions.length);
+      $("team1Tag").textContent = currentTeam === 0 && index < questions.length ? "NAVBAT" : "KUTMOQDA";
+      $("team2Tag").textContent = currentTeam === 1 && index < questions.length ? "NAVBAT" : "KUTMOQDA";
+      $("turnPill").className = "turn-pill " + (currentTeam === 0 ? "blue" : "pink");
+      $("turnPill").textContent = (currentTeam === 0 ? "🔵 TEAM 1" : "🩷 TEAM 2") + " NAVBATI";
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = questions[index];
+      $("roundText").textContent = (index + 1) + " / " + questions.length + "-SAVOL";
+      $("word").textContent = q.word;
+      $("feedback").className = "feedback";
+      $("feedback").textContent = "";
+      $("nextBtn").disabled = true;
+      $("nextBtn").textContent = index === questions.length - 1 ? "Natijalarni ko'rish →" : "Keyingi savol →";
+
+      const options = shuffle([q.definition, ...q.wrong]);
+      $("options").innerHTML = "";
+      options.forEach((option, i) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "option";
+        button.innerHTML = `<span class="letter">${String.fromCharCode(65 + i)}</span><span></span>`;
+        button.querySelector("span:last-child").textContent = option;
+        button.addEventListener("click", () => chooseAnswer(button, option, q.definition));
+        $("options").appendChild(button);
+      });
+      updateScores();
+    }
+
+    function chooseAnswer(button, selected, correct) {
+      if (answered) return;
+      answered = true;
+      const isCorrect = selected === correct;
+      [...$("options").children].forEach(option => {
+        option.disabled = true;
+        if (option.querySelector("span:last-child").textContent === correct) option.classList.add("correct");
+      });
+      if (isCorrect) {
+        scores[currentTeam]++;
+        $("feedback").className = "feedback show good";
+        $("feedback").textContent = "✓ To'g'ri! " + (currentTeam === 0 ? "TEAM 1" : "TEAM 2") + " +1 ball oldi.";
+      } else {
+        button.classList.add("wrong");
+        $("feedback").className = "feedback show bad";
+        $("feedback").textContent = "✗ Noto'g'ri. To'g'ri javob: " + correct;
+      }
+      updateScores();
+      $("nextBtn").disabled = false;
+    }
+
+    function nextQuestion() {
+      if (!answered) return;
+      if (index === questions.length - 1) {
+        showResults();
+        return;
+      }
+      index++;
+      currentTeam = index % 2;
+      renderQuestion();
+    }
+
+    function showResults() {
+      $("gameCard").classList.add("hidden");
+      $("endCard").classList.remove("hidden");
+      const [a, b] = scores;
+      let title = "🤝 Durrang!";
+      if (a > b) title = "🏆 TEAM 1 G'OLIB!";
+      if (b > a) title = "🏆 TEAM 2 G'OLIB!";
+      $("winnerTitle").textContent = title;
+      $("finalScores").textContent = `TEAM 1: ${a} ball  |  TEAM 2: ${b} ball`;
+    }
+
+    $("nextBtn").addEventListener("click", nextQuestion);
+    $("restartBtn").addEventListener("click", startGame);
+    $("playAgainBtn").addEventListener("click", startGame);
+    startGame();
+  </script>
+</body>
+</html>
